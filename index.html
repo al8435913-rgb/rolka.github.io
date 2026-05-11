@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absentia — ролевая игра</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000000;
+            color: #ddd;
+            font-family: 'Courier New', 'Fira Code', 'Segoe UI', monospace;
+            line-height: 1.6;
+            padding: 2rem 1.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ШАПКА */
+        .header {
+            text-align: right;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .title {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: 6px;
+            color: white;
+            text-transform: uppercase;
+            font-family: 'Courier New', monospace;
+        }
+        .quote {
+            font-size: 1rem;
+            color: #aaa;
+            margin-top: 0.8rem;
+            font-style: italic;
+            letter-spacing: 1px;
+        }
+
+        /* НАВИГАЦИЯ */
+        .nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8rem;
+            margin: 2rem 0 2.5rem;
+            border-bottom: 1px solid #222;
+            padding-bottom: 1.2rem;
+        }
+        .nav a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 1.1rem;
+            padding: 0.4rem 1rem;
+            transition: 0.2s;
+            border: 1px solid transparent;
+        }
+        .nav a:hover, .nav a.active {
+            color: white;
+            border-bottom: 2px solid white;
+        }
+
+        /* СЕКЦИИ */
+        .section {
+            display: none;
+            animation: fade 0.3s ease;
+        }
+        .section.active-section {
+            display: block;
+        }
+        @keyframes fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* КАРТОЧКИ ДЛЯ ЛОКАЦИЙ */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1.8rem;
+            margin-top: 1.5rem;
+        }
+        .card {
+            background: #0a0a0a;
+            border: 1px solid #2c2c2c;
+            border-radius: 1rem;
+            padding: 1rem;
+            text-align: center;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .card:hover {
+            border-color: #aaa;
+            background: #111;
+            transform: translateY(-3px);
+        }
+        .card-img {
+            width: 140px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 50%;
+            filter: grayscale(100%);
+            border: 1px solid #444;
+            margin-bottom: 0.8rem;
+        }
+        .card-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #eee;
+        }
+
+        /* СПИСОК ПЕРСОНАЖЕЙ — СТОЛБИК */
+        .players-group {
+            margin-bottom: 2rem;
+        }
+        .players-group h3 {
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            border-left: 3px solid white;
+            padding-left: 12px;
+            margin-bottom: 0.8rem;
+            color: #eee;
+        }
+        .players-column {
+            background: #050505;
+            border: 1px solid #2a2a2a;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+        .player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px dotted #2a2a2a;
+            font-size: 1rem;
+        }
+        .player-name {
+            font-family: monospace;
+        }
+        .status-badge {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+        .status-zanyat {
+            background: #333;
+            color: white;
+        }
+        .status-nuzhen {
+            background: #111;
+            color: #888;
+            border: 1px solid #333;
+        }
+
+        /* БОКОВАЯ ПАНЕЛЬ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            max-width: 460px;
+            height: 100vh;
+            background: #0c0c0c;
+            border-left: 2px solid #2e2e2e;
+            z-index: 1000;
+            transition: right 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            padding: 2rem 1.5rem;
+            overflow-y: auto;
+        }
+        .sidebar.open {
+            right: 0;
+        }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+        .close-sidebar {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #aaa;
+            line-height: 1;
+        }
+        .close-sidebar:hover {
+            color: white;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.25s;
+        }
+        .overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .rules-box {
+            background: #080808;
+            border-left: 4px solid white;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            white-space: pre-wrap;
+        }
+        h2 {
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            border-left: 4px solid #aaa;
+            padding-left: 12px;
+            margin: 1.5rem 0 1rem;
+        }
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            .title { font-size: 2rem; text-align: center; }
+            .header { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="title">—𝐴.𝘣𝘴𝘦𝘯𝘵𝘪𝘢..</div>
+        <div class="quote">«я просто хочу поиграть»</div>
+    </div>
+
+    <div class="nav" id="navBar">
+        <a href="#" data-section="sujet"> Сюжет</a>
+        <a href="#" data-section="spisok"> Список персонажей</a>
+        <a href="#" data-section="rules"> Правила</a>
+        <a href="#" data-section="anketnica"> Анкетница</a>
+        <a href="#" data-section="soroly"> Соролы</a>
+        <a href="#" data-section="search"> Зона поиска</a>
+        <a href="#" data-section="admin"> Администрация</a>
+    </div>
+
+    <!-- СЮЖЕТ -->
+    <div id="sujet" class="section active-section">
+        <h2> Сюжет</h2>
+        <div class="rules-box">
+            .. Выстрел. <br/>
+            —Как скууучно. —протянул ласковый голос. Незнакомец хлопнул в ладоши, падая на стул позади себя.—Кажется это был последний. А значит это пора найти новых жильцов! Пора открыть свои двери. <br/><br/>
+            Свеча почти догорела. Пламя медленно бежало, стараясь не остановиться. Это единственный источник света в этой комнате, но его хватало чтобы осветить стол и чьи-то руки. Юноша в полумраке выводил каждую букву и цифру, не отвлекаясь от своего дела. Вдруг раздались чьи-то стуки, пытающиеся отпереть крышку. Видимо пожаловали гости. В комнату зашёл юноша чьего лица не было видно, он просто молча смотрел за юношей. — О ты уже пришёл, я как раз почти закончил! — он оборачивается и ухмыляется. Незнакомец, который отвлёкся от написания письма, улыбнулся. Натянув посильнее капюшон, тихо прошептал. <br/>
+            — Скоро.. Уже скоро будут новые гости. <br/><br/>
+            Одним чудным днём люди обнаруживают неизвестные письма. Внутри которых только надпись, что вас ожидают. Но как и что должно произойти — зависит от вашего везения. Вы можете попасть в особняк, просто выйдя за дверь и внезапно оказавшись в особняке или спускаясь по лестнице.. И многие другие способы. Но помните: рано или поздно вы попадёте сюда. На вас теперь метка. Вы будете моими.
+        </div>
+
+        <h2> Локации</h2>
+        <div class="grid-3" id="locationsGrid"></div>
+
+        <h2> Проживание</h2>
+        <div id="roomsTable" style="background:#050505; padding:1rem; border:1px solid #2a2a2a;"></div>
+    </div>
+
+    <!-- СПИСОК ПЕРСОНАЖЕЙ (только полный список, без карточек) -->
+    <div id="spisok" class="section">
+        <h2> Полный список персонажей</h2>
+        <div id="charactersFullList"></div>
+    </div>
+
+    <div id="rules" class="section"><h2> Правила</h2><div class="rules-box" id="rulesText"></div></div>
+    <div id="anketnica" class="section"><h2> Анкетница</h2><div class="rules-box">✦ Имя Фамилия<br/>✦ Возраст<br/>✦ Внешность<br/>✦ Характер<br/>✦ Биография<br/>✦ Номер комнаты<br/>✦ Описание комнаты<br/>✦ Хедканоны<br/>✦ Юзер</div></div>
+    <div id="soroly" class="section"><h2> Соролы</h2><div class="rules-box">Информация о соролах появится позже.</div></div>
+    <div id="search" class="section"><h2> Зона поиска</h2><div class="rules-box">Здесь вы можете подать заявку на поиск сорола. Уточнения шаблона у владельца.</div></div>
+    <div id="admin" class="section"><h2> Администрация</h2><div class="rules-box" id="adminText"></div></div>
+</div>
+
+<!-- Боковая панель (для локаций) -->
+<div id="infoSidebar" class="sidebar">
+    <div class="sidebar-header"><h3> Описание</h3><span class="close-sidebar">&times;</span></div>
+    <div id="sidebarText"></div>
+</div>
+<div id="overlay" class="overlay"></div>
+
+<script>
+    // ========== 1. ПОЛНЫЙ СПИСОК ВСЕХ ПЕРСОНАЖЕЙ (СТОЛБИК) ==========
+    const allCharacters = {
+        "Лисы": {
+            "Игроки": [
+                "Дэниэль Ли Уайлдс", "Кевин Дэй", "Эндрю Джозеф Миньярд", "Мэттью Донован Бойд",
+                "Аарон Майкл Миньярд", "Брайан Сет Гордон", "Элисон Джамайка Рейнольдс",
+                "Николас Эстебан Хэммик", "Натали Рене Уокер", "Нил Абрам Джостен"
+            ],
+            "Тренер": ["Дэвид Ваймак"],
+            "Медик": ["Эбигейл Мари Уинфилд"],
+            "Психолог": ["Бетси Джо Добсон"],
+            "Группа поддержки/лисички": ["Андреа Миллер", "Кейтлин Маккензи", "Марисса Бейкер"]
+        },
+        "Вороны": {
+            "Игроки": ["Рико Морияма", "Натаниэль Веснински", "Тея Мулдани", "Фил Энгл", "Коллин Дженкинс",
+                       "Брэйден Уильямс", "Сергио Перез", "Кэмерон Уинтер", "Уэйн Бергер", "Зейн Ричер",
+                       "Грэйсон Джонсон", "Жасмин", "Люк", "Мартин"],
+            "Тренера": ["Тэцудзи Морияма", "Фредерико Росси", "Джоэла Коэра"],
+            "Медик": ["Джозайя Смоллс"]
+        },
+        "Троянцы": {
+            "Игроки": ["Джереми Нокс", "Жан Моро", "Каталина Альварес", "Лайла Дермотт", "Мин Кай",
+                       "Себастьян Мур", "Ксавьер Морган", "Диллон Бейли", "Чарльз Рой", "Ананья Дешмукх",
+                       "Набиль Махмуд", "Дерек Томпсон", "Деррик Аллен", "Эштон Кокс", "Тимоти Айтцен",
+                       "Эмма Свифт", "Коди Уинтер", "Патрик Топпинг", "Трэвис Джордан", "Хесус Ривера",
+                       "Хаоюй Лю", "Шон Андерсон", "Лукас Джонсон", "Таннер Адамс", "Мэделин Хилл",
+                       "Шейн Рид", "Уильям Фостер", "Закари Прайс"],
+            "Тренера": ["Джеймс Реманн", "Джеки Лисински", "Майкл Уайт", "Эдуардо Хименес"],
+            "Медики": ["Джеффри Дэвис", "Эшли Янг", "Бин Нгуен"],
+            "Ассистенты": ["Анджела Льюис", "Антонио Джонс", "Роберта Бэквэлл"]
+        },
+        "Другие": {
+            "Персонажи": ["Натан Веснински", "Мэри Хетфорд", "Стюарт Хэтфорд", "Ичиро Морияма", "Кенго Морияма",
+                          "Мария Хэммик", "Лютер Хэммик", "Рэнди Бойд", "Дональд Бойд", "Кэти Уайлдс",
+                          "Джоанна Уайлдс", "Кейли Дэй", "Тильда Миньярд", "Стефани Уокер", "Эрве Моро",
+                          "Элоди Моро", "Мистер Уилшир", "Матильда Уилшир", "Джошуа Уилши", "Аннализ Нокс",
+                          "Брайсон Нокс", "Лола Малкольм", "Джексон Планк", "Эрик Клозе", "Кети Фердинанд",
+                          "Роланд", "Ричард Спир", "Кэсс Спир", "Дрейк Спир", "Офицер Фил Хиггинс"]
+        }
+    };
+
+    // Статус: занят только Натаниэль Веснински
+    function getStatusForName(name) {
+        return name === "Натаниэль Веснински" ? "занят" : "нужен";
+    }
+
+    // Рендер полного списка в столбик
+    function renderFullCharacterList() {
+        let html = "";
+        for (let [groupName, categories] of Object.entries(allCharacters)) {
+            html += `<div class="players-group"><h3>${groupName}</h3>`;
+            for (let [category, players] of Object.entries(categories)) {
+                html += `<div class="players-column" style="margin-bottom: 1rem;">
+                            <div style="font-size:0.8rem; color:#aaa; margin-bottom:0.5rem;">➤ ${category}</div>`;
+                players.forEach(player => {
+                    let status = getStatusForName(player);
+                    let badge = status === "занят" 
+                        ? '<span class="status-badge status-zanyat">◇ занят</span>' 
+                        : '<span class="status-badge status-nuzhen">○ свободен</span>';
+                    html += `<div class="player-row">
+                                <span class="player-name">${player}</span>
+                                ${badge}
+                            </div>`;
+                });
+                html += `</div>`;
+            }
+            html += `</div>`;
+        }
+        document.getElementById('charactersFullList').innerHTML = html;
+    }
+
+    // ========== 2. ЛОКАЦИИ ==========
+    const locations = [
+        { name: "Парадная лестница", desc: "Центральная лестница из тёмного дерева, делит особняк на крылья А и Б." },
+        { name: "Коридоры", desc: "Длинные коридоры с напольными светильниками и свечами, тени пляшут по стенам." },
+        { name: "Гостиная", desc: "Просторная комната с камином, мягкими диванами и стеллажами с книгами." },
+        { name: "Библиотека", desc: "На втором этаже, стены от пола до потолка закрыты стеллажами." },
+        { name: "Подвал", desc: "Дверь под лестницей, обитая металлом. Всегда заперта." },
+        { name: "Сад", desc: "Ухоженный сад с цветами, сладкими плодами и маленьким прудом." }
+    ];
+
+    function buildLocations() {
+        const grid = document.getElementById('locationsGrid');
+        if (!grid) return;
+        grid.innerHTML = "";
+        locations.forEach(loc => {
+            const card = document.createElement('div');
+            card.className = "card";
+            card.innerHTML = `<img class="card-img" src="https://via.placeholder.com/140x140?text=📍" alt=""><div class="card-name">${loc.name}</div>`;
+            card.addEventListener('click', () => {
+                document.getElementById('sidebarText').innerHTML = `<strong>${loc.name}</strong><br/><br/>${loc.desc}`;
+                document.getElementById('infoSidebar').classList.add('open');
+                document.getElementById('overlay').classList.add('active');
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    function buildRooms() {
+        const roomsDiv = document.getElementById('roomsTable');
+        if (roomsDiv) {
+            roomsDiv.innerHTML = `<div><strong>1 этаж:</strong> Крыло А (101-108) | Крыло B (109-116)</div>
+                                  <div><strong>2 этаж:</strong> Крыло А (201-208) | Крыло B (209-216)</div>
+                                  <div><em>Список жильцов добавится после заселения.</em></div>`;
+        }
+    }
+
+    // ========== 3. ПРАВИЛА ==========
+    const rulesFullText = `— Не знание правил не освобождает вас от ответственности. Кодовое слово отсутствует, как и ограничение по возрасту./могут быть изменения
+
+◆◆
+➿➿➿➿➿➿
+
+Чистка и Норма:
+▸ При получении трёх варнов участник удаляется.
+▸ Чистка проводится каждое воскресенье. Не попадают рестники и новые (менее недели).
+▸ Если ваш сорол отписал пост в день чистки — администратор даёт отсрочку в один день.
+▸ Норма — 100 сообщений и 1 пост в неделю.
+
+Правила флуда:
+1. Запрещено отправлять контент 18+ без блюра.
+2. Запрещены конфликты в общих беседах, оскорбления, травля.
+3. Запрещен пиар, спам (более 5 медиа), политика, экстремизм, наркотики, суицид.
+4. Запрещено распространение личной информации — бан.
+5. Отсутствие более 5 дней — удаление.
+6. Запрещено использовать команду созыва без разрешения.
+7. Просим указать роль перед выходом.
+
+Правила ролевой:
+1. Посты по сюжету.
+2. Шокирующий контент под блюр с предупреждением.
+3. Минимальный размер поста — 15 строк.
+4. Не убивать чужого персонажа без согласования.
+5. Указывайте роль, хэштеги приветствуются.
+6. В ролевой беседе не флудить.
+7. Анкета обязательна, срок — неделя.
+
+Правила могут пополняться.`;
+
+    // ========== 4. АДМИНИСТРАЦИЯ ==========
+    const adminText = `Требуются новые лица в администрации
+
+◈ — Админ работает.   ◇ — В ресте/другая причина.
+
+◈ Владелец: Натаниэль Веснински | мск | он/его. Слежка за чатом, набор, видео, интерактивы, чистка.
+
+◈ Совладелец — обязанности обсуждаются.
+
+◈ Админ по чату (требуется 2): слежка, конфликты, актив, чистка.
+
+◈ Пиар админ (требуется 2): рассылка, реклама.
+
+◈ Контент-мейкер (требуется 1): создание видео.
+
+Список может пополняться.`;
+
+    // ========== 5. НАВИГАЦИЯ ==========
+    const sections = {
+        sujet: document.getElementById('sujet'),
+        spisok: document.getElementById('spisok'),
+        rules: document.getElementById('rules'),
+        anketnica: document.getElementById('anketnica'),
+        soroly: document.getElementById('soroly'),
+        search: document.getElementById('search'),
+        admin: document.getElementById('admin')
+    };
+
+    function showSection(sectionId) {
+        Object.values(sections).forEach(s => s.classList.remove('active-section'));
+        if (sections[sectionId]) sections[sectionId].classList.add('active-section');
+        document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+        const activeLink = document.querySelector(`.nav a[data-section="${sectionId}"]`);
+        if (activeLink) activeLink.classList.add('active');
+    }
+
+    document.querySelectorAll('.nav a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const sec = link.getAttribute('data-section');
+            showSection(sec);
+            window.scrollTo(0, 0);
+        });
+    });
+
+    // ========== 6. БОКОВАЯ ПАНЕЛЬ (ЗАКРЫТИЕ) ==========
+    const sidebarEl = document.getElementById('infoSidebar');
+    const overlayEl = document.getElementById('overlay');
+    function closePanel() {
+        sidebarEl.classList.remove('open');
+        overlayEl.classList.remove('active');
+    }
+    document.querySelector('.close-sidebar').addEventListener('click', closePanel);
+    overlayEl.addEventListener('click', closePanel);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
+
+    // ========== ЗАПУСК ==========
+    renderFullCharacterList();
+    buildLocations();
+    buildRooms();
+    document.getElementById('rulesText').innerHTML = rulesFullText.replace(/\n/g, '<br/>');
+    document.getElementById('adminText').innerHTML = adminText.replace(/\n/g, '<br/>');
+</script>
+</body>
+</html>
